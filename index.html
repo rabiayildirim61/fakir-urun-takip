@@ -93,6 +93,12 @@
             <button id="navBtnInvoices" onclick="switchGlobalTab('invoices')" class="whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white flex items-center space-x-1.5">
                 <i class="fa-solid fa-file-invoice-dollar"></i><span>Faturalar</span>
             </button>
+            <button id="navBtnGoals" onclick="switchGlobalTab('goals')" class="whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white flex items-center space-x-1.5">
+                <i class="fa-solid fa-sitemap"></i><span>Hedefler</span><span id="pendingBadge" class="hidden bg-amber-500 text-white text-[10px] font-bold rounded-full px-1.5"></span>
+            </button>
+            <button id="navBtnGuide" onclick="switchGlobalTab('guide')" class="whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white flex items-center space-x-1.5">
+                <i class="fa-solid fa-book-open"></i><span>Kılavuz</span>
+            </button>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
@@ -442,6 +448,55 @@
                 </div>
             </div>
         </div>
+
+        <!-- 5. MODÜL: HEDEFLER (Kanal → Hedef → Adım ağacı) -->
+        <div id="moduleGoals" class="flex-1 flex flex-col overflow-hidden hidden w-full h-full bg-slate-50 p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5 flex-shrink-0">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-sitemap text-brand-600"></i><span>Hedefler ve Yol Haritası</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Kanallara göre hedefler ve adımlar. Adımlar tamamlandıkça hedefin ve kanalın ilerlemesi kendiliğinden dolar.</p>
+                </div>
+                <div class="flex items-center gap-3 flex-wrap">
+                    <button onclick="expandAllGoals(true)" class="text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-2 rounded-xl transition">Tümünü Aç</button>
+                    <button onclick="expandAllGoals(false)" class="text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-2 rounded-xl transition">Tümünü Kapat</button>
+                    <button id="addChannelBtn" onclick="openNodeModal(null)" class="hidden bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm items-center space-x-2">
+                        <i class="fa-solid fa-plus"></i><span>Yeni Kanal / Alan</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="pendingPanel" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4 flex-shrink-0 max-h-64 overflow-y-auto custom-scrollbar"></div>
+
+            <div id="goalsTree" class="flex-1 overflow-y-auto custom-scrollbar space-y-4 pb-6"></div>
+        </div>
+
+        <!-- 6. MODÜL: KILAVUZ -->
+        <div id="moduleGuide" class="flex-1 flex flex-col lg:flex-row overflow-hidden hidden w-full h-full bg-slate-50 p-4 sm:p-6 gap-4">
+            <div class="lg:w-80 flex-shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden max-h-[40vh] lg:max-h-none">
+                <div class="p-4 border-b border-slate-100 space-y-3 flex-shrink-0">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center space-x-2"><i class="fa-solid fa-book-open text-brand-600"></i><span>Süreç Kılavuzu</span></h2>
+                        <div class="flex items-center gap-1.5">
+                            <label id="importGuideBtn" title="Hazır kılavuz dosyasını (.json) içe aktar" class="hidden cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition items-center space-x-1">
+                                <i class="fa-solid fa-file-import"></i><span>İçe Aktar</span>
+                                <input type="file" accept=".json,application/json" class="hidden" onchange="importGuides(this)">
+                            </label>
+                            <button id="addGuideBtn" onclick="openGuideEditor(null)" class="hidden bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold transition shadow-sm items-center space-x-1">
+                                <i class="fa-solid fa-plus"></i><span>Yeni</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                        <input type="search" id="guideSearch" oninput="renderGuideList()" placeholder="Kılavuzda ara…" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+                <div id="guideList" class="flex-1 overflow-y-auto custom-scrollbar p-2"></div>
+            </div>
+            <div id="guideDetail" class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-y-auto custom-scrollbar p-5 sm:p-8"></div>
+        </div>
     </div>
 
     <!-- YENİ ÜRÜN MODALI -->
@@ -563,9 +618,131 @@
         </div>
     </div>
 
+    <!-- HEDEF AĞACI: KANAL / HEDEF / ADIM MODALI -->
+    <div id="nodeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-100 mx-4 max-h-[95vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="nodeModalTitle" class="text-base font-bold text-slate-800">Yeni Öğe</h3>
+                <button onclick="closeNodeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleNodeSubmit(event)" class="space-y-4">
+                <input type="hidden" id="nodeId"><input type="hidden" id="nodeParent"><input type="hidden" id="nodeLevel">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Başlık</label>
+                    <input type="text" id="nodeTitle" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                </div>
+                <div id="nodeStatusRow" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Durum</label>
+                        <select id="nodeStatus" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                            <option value="todo">Yapılacak</option><option value="doing">Devam ediyor</option><option value="done">Bitti</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Hedef Tarih</label>
+                        <input type="date" id="nodeDue" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+                <div id="nodeGuideRow">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Bağlı Kılavuz Sayfası (isteğe bağlı)</label>
+                    <select id="nodeGuide" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Not</label>
+                    <textarea id="nodeNote" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500"></textarea>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeNodeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">İptal</button>
+                    <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2 rounded-xl text-xs font-semibold transition shadow-sm">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ÖNERİ MODALI -->
+    <div id="suggestModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-100 mx-4">
+            <div class="flex justify-between items-center mb-1">
+                <h3 class="text-base font-bold text-slate-800">💡 Öneri Ekle</h3>
+                <button onclick="closeSuggestModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p id="suggestTarget" class="text-xs text-slate-500 mb-4"></p>
+            <form onsubmit="handleSuggestSubmit(event)" class="space-y-4">
+                <input type="hidden" id="suggestTargetId">
+                <textarea id="suggestText" rows="4" required placeholder="Önerini yaz… (onaylandıktan sonra herkese görünür)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500"></textarea>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeSuggestModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">İptal</button>
+                    <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2 rounded-xl text-xs font-semibold transition shadow-sm">Gönder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- KILAVUZ DÜZENLEME MODALI -->
+    <div id="guideModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl w-full max-w-3xl p-6 shadow-2xl border border-slate-100 mx-4 max-h-[95vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="guideModalTitle" class="text-base font-bold text-slate-800">Yeni Kılavuz Sayfası</h3>
+                <button onclick="closeGuideEditor()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleGuideSubmit(event)" class="space-y-4">
+                <input type="hidden" id="gId">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Başlık</label>
+                        <input type="text" id="gTitle" required placeholder="Örn: Trendyol'da ürün açılışı" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kanal / Alan</label>
+                        <input type="text" id="gChannel" list="gChannelList" placeholder="Örn: Trendyol" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                        <datalist id="gChannelList"></datalist>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Ne zaman yapılır / Neden?</label>
+                    <textarea id="gWhy" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Gerekenler (panel, dosya, yetki…)</label>
+                    <textarea id="gNeeds" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500"></textarea>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-semibold text-slate-600">Adımlar</label>
+                        <button type="button" onclick="addGuideStepRow()" class="text-[11px] font-bold text-brand-700 hover:text-brand-900"><i class="fa-solid fa-plus"></i> Adım ekle</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mb-2">Her adıma <b>🔗 Bağlantı ekle</b> ile istediğin kadar ekran kaydı ya da görsel bağlantısı ekleyebilirsin (OneDrive'da dosyaya sağ tık → Paylaş → Bağlantıyı kopyala).</p>
+                    <div id="gSteps" class="space-y-2"></div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-semibold text-slate-600">Sık Yapılan Hatalar ve Çözümleri</label>
+                        <button type="button" onclick="addGuideErrorRow()" class="text-[11px] font-bold text-brand-700 hover:text-brand-900"><i class="fa-solid fa-plus"></i> Hata ekle</button>
+                    </div>
+                    <div id="gErrors" class="space-y-2"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Takılınca kime sorulur?</label>
+                    <input type="text" id="gContact" placeholder="Örn: IT – Emre, Depo – …" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Bağlantılı süreçler (sonra ne yapılır?)</label>
+                    <div id="gRelated" class="flex flex-wrap gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-32 overflow-y-auto custom-scrollbar"></div>
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" id="gDeleteBtn" onclick="deleteGuide()" class="hidden text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl transition">Sayfayı Sil</button>
+                    <div class="flex space-x-3 ml-auto">
+                        <button type="button" onclick="closeGuideEditor()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">İptal</button>
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2 rounded-xl text-xs font-semibold transition shadow-sm">Kaydet</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-        import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, arrayUnion, writeBatch } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -654,7 +831,13 @@
             toggleTopFlow, toggleTsoft, toggleMarketplace, selectProduct, goHome, switchGlobalTab,
             handleLogin, handleLogout,
             openInvoiceModal, closeInvoiceModal, handleInvoiceSubmit, toggleAccountingDateField, renderInvoicesTable,
-            handleStockUpload, renderStockTable, clearStockDemands, updateStockMailPreview, copyStockMailToClipboard
+            handleStockUpload, renderStockTable, clearStockDemands, updateStockMailPreview, copyStockMailToClipboard,
+            // Hedefler
+            renderGoals, toggleGoalNode, expandAllGoals, openNodeModal, closeNodeModal, handleNodeSubmit, deleteNode,
+            cycleStepStatus, openSuggestModal, closeSuggestModal, handleSuggestSubmit, decideSuggestion, convertSuggestion,
+            // Kılavuz
+            renderGuideList, openGuide, openGuideEditor, closeGuideEditor, handleGuideSubmit, deleteGuide,
+            addGuideStepRow, addGuideErrorRow, importGuides
         });
 
         // ---------- Kimlik doğrulama ----------
@@ -706,6 +889,7 @@
                     toast("Ürünler okunamadı: " + (err.code || err.message), 'error');
                 });
             }
+            startPlanListeners();
             if (!unsubInvoices) {
                 unsubInvoices = onSnapshot(collection(db, "invoices"), (snapshot) => {
                     invoices = snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -720,6 +904,7 @@
         function stopListeners() {
             if (unsubProducts) { unsubProducts(); unsubProducts = null; }
             if (unsubInvoices) { unsubInvoices(); unsubInvoices = null; }
+            stopPlanListeners();
             products = [];
             invoices = [];
             currentProductId = null;
@@ -734,13 +919,17 @@
                 ops: ['moduleOps', 'navBtnOps'],
                 match: ['moduleMatch', 'navBtnMatch'],
                 stock: ['moduleStock', 'navBtnStock'],
-                invoices: ['moduleInvoices', 'navBtnInvoices']
+                invoices: ['moduleInvoices', 'navBtnInvoices'],
+                goals: ['moduleGoals', 'navBtnGoals'],
+                guide: ['moduleGuide', 'navBtnGuide']
             };
             const inactive = "whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white flex items-center space-x-1.5";
             const active = "whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-bold transition bg-brand-600 text-white shadow-sm flex items-center space-x-1.5";
             for (const [name, [modId, btnId]] of Object.entries(tabs)) {
                 document.getElementById(modId).classList.toggle('hidden', name !== tabName);
                 document.getElementById(btnId).className = name === tabName ? active : inactive;
+                if (name === tabName && name === 'goals') renderGoals();
+                if (name === tabName && name === 'guide') { renderGuideList(); renderGuideDetail(); }
             }
             const isOps = tabName === 'ops';
             document.getElementById('globalExcelBtn').classList.toggle('hidden', !isOps);
@@ -1479,6 +1668,657 @@
             } catch (err) {
                 copyText(plainText, "Tablo metin olarak panoya kopyalandı.");
             }
+        }
+
+        // =====================================================================
+        //  HEDEFLER (roadmap) + ÖNERİLER (suggestions) + KILAVUZ (guides)
+        // =====================================================================
+        // Düzenleme yetkisi olanlar. Diğer kullanıcılar görür ve öneri yazar.
+        const ADMIN_EMAILS = ['rabiayildirim@fakir.com.tr'];
+        // Hedefler sekmesi şimdilik kapalı. Açmak için true yap.
+        const HEDEFLER_AKTIF = false;
+        document.getElementById('navBtnGoals').style.display = HEDEFLER_AKTIF ? '' : 'none';
+        const isAdmin = () => ADMIN_EMAILS.includes((auth.currentUser?.email || '').toLowerCase());
+        const userName = (email) => (email || '').split('@')[0];
+
+        let roadmap = [];      // {id, level 0=kanal 1=hedef 2=adım, parentId, title, status, due, note, guideId, order}
+        let suggestions = [];  // {id, targetId, text, author, ts, status: pending|approved|rejected}
+        let guides = [];       // {id, title, channel, why, needs, steps[{text, media}], errors[{problem, solution}], contact, related[]}
+        let unsubRoadmap = null, unsubSuggest = null, unsubGuides = null;
+        const openNodes = new Set();
+        let currentGuideId = null;
+
+        function startPlanListeners() {
+            const onErr = (what) => (err) => {
+                console.error(err);
+                toast(`${what} okunamadı: ${err.code || err.message}`, 'error');
+            };
+            if (HEDEFLER_AKTIF && !unsubRoadmap) unsubRoadmap = onSnapshot(collection(db, "roadmap"), snap => {
+                roadmap = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                if (activeTab === 'goals') renderGoals();
+            }, onErr("Hedefler"));
+            if (HEDEFLER_AKTIF && !unsubSuggest) unsubSuggest = onSnapshot(collection(db, "suggestions"), snap => {
+                suggestions = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                updatePendingBadge();
+                if (activeTab === 'goals') renderGoals();
+            }, onErr("Öneriler"));
+            if (!unsubGuides) unsubGuides = onSnapshot(collection(db, "guides"), snap => {
+                guides = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                if (activeTab === 'guide') { renderGuideList(); renderGuideDetail(); }
+                if (activeTab === 'goals') renderGoals();
+            }, onErr("Kılavuz"));
+            const admin = isAdmin();
+            ['addChannelBtn', 'addGuideBtn', 'importGuideBtn'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.toggle('hidden', !admin);
+                el.classList.toggle('flex', admin);
+            });
+        }
+
+        function stopPlanListeners() {
+            [unsubRoadmap, unsubSuggest, unsubGuides].forEach(u => u && u());
+            unsubRoadmap = unsubSuggest = unsubGuides = null;
+            roadmap = []; suggestions = []; guides = [];
+            updatePendingBadge();
+        }
+
+        const safeUrl = (u) => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+        const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
+        const childrenOf = (id) => roadmap.filter(n => (n.parentId || null) === id).sort(byOrder);
+
+        // ---------- İlerleme: alt öğelerin ortalaması yukarı taşınır ----------
+        function nodeScore(n) {
+            const kids = childrenOf(n.id);
+            if (kids.length) return kids.reduce((t, k) => t + nodeScore(k), 0) / kids.length;
+            return n.status === 'done' ? 1 : n.status === 'doing' ? 0.5 : 0;
+        }
+
+        function progressBar(score, size = 'md') {
+            const pct = Math.round(score * 100);
+            const color = pct >= 100 ? 'bg-brand-500' : pct >= 50 ? 'bg-sky-500' : pct > 0 ? 'bg-amber-400' : 'bg-slate-300';
+            const w = size === 'lg' ? 'w-40' : 'w-28';
+            return `<div class="flex items-center space-x-2 flex-shrink-0">
+                <div class="${w} h-2 bg-slate-100 rounded-full overflow-hidden"><div class="${color} h-full rounded-full transition-all" style="width:${pct}%"></div></div>
+                <span class="text-[11px] font-bold text-slate-600 w-9 text-right">%${pct}</span></div>`;
+        }
+
+        const STATUS = {
+            todo: { label: 'Yapılacak', icon: 'fa-regular fa-square', cls: 'text-slate-400' },
+            doing: { label: 'Devam ediyor', icon: 'fa-solid fa-spinner', cls: 'text-sky-500' },
+            done: { label: 'Bitti', icon: 'fa-solid fa-square-check', cls: 'text-brand-600' }
+        };
+
+        function dueBadge(n) {
+            if (!n.due || n.status === 'done') return n.due ? `<span class="text-[10px] text-slate-400">${formatDate(n.due)}</span>` : '';
+            const days = Math.ceil((new Date(n.due) - new Date(new Date().toDateString())) / 86400000);
+            const cls = days < 0 ? 'bg-red-100 text-red-700' : days <= 3 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500';
+            const txt = days < 0 ? `${-days} gün gecikti` : days === 0 ? 'Bugün' : `${days} gün`;
+            return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}" title="${formatDate(n.due)}">${txt}</span>`;
+        }
+
+        function approvedSuggestionsHtml(n) {
+            const list = suggestions.filter(s => s.targetId === n.id && s.status === 'approved').sort((a, b) => a.ts - b.ts);
+            const mine = suggestions.filter(s => s.targetId === n.id && s.status === 'pending' && s.author === auth.currentUser?.email);
+            if (!list.length && !mine.length) return '';
+            return `<div class="mt-2 space-y-1">` +
+                list.map(s => `<div class="text-[11px] bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 text-slate-700">💡 ${esc(s.text)} <span class="text-slate-400">— ${esc(userName(s.author))}</span></div>`).join('') +
+                mine.map(s => `<div class="text-[11px] bg-slate-50 border border-dashed border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-500">⏳ ${esc(s.text)} <span class="italic">(onay bekliyor)</span></div>`).join('') +
+                `</div>`;
+        }
+
+        function nodeActions(n) {
+            const admin = isAdmin();
+            const btn = (onclick, icon, title, cls = 'text-slate-400 hover:text-slate-700') =>
+                `<button onclick="event.stopPropagation(); ${onclick}" title="${title}" class="${cls} px-1.5 py-1 rounded-md hover:bg-slate-100 transition"><i class="${icon} text-xs"></i></button>`;
+            let html = btn(`openSuggestModal('${n.id}')`, 'fa-regular fa-lightbulb', 'Öneri ekle', 'text-amber-500 hover:text-amber-600');
+            if (n.guideId && guides.some(g => g.id === n.guideId)) html = btn(`openGuide('${n.guideId}')`, 'fa-solid fa-book-open', 'Kılavuzu aç', 'text-brand-600 hover:text-brand-700') + html;
+            if (admin) {
+                if (n.level < 2) html += btn(`openNodeModal('${n.id}', true)`, 'fa-solid fa-plus', n.level === 0 ? 'Hedef ekle' : 'Adım ekle');
+                html += btn(`openNodeModal('${n.id}')`, 'fa-solid fa-pen', 'Düzenle');
+                html += btn(`deleteNode('${n.id}')`, 'fa-solid fa-trash', 'Sil', 'text-slate-300 hover:text-red-600');
+            }
+            return `<div class="flex items-center flex-shrink-0">${html}</div>`;
+        }
+
+        function stepHtml(n) {
+            const st = STATUS[n.status] || STATUS.todo;
+            const toggle = isAdmin()
+                ? `<button onclick="cycleStepStatus('${n.id}')" title="${st.label} (değiştirmek için tıkla)" class="${st.cls} text-base w-6 flex-shrink-0"><i class="${st.icon}"></i></button>`
+                : `<span title="${st.label}" class="${st.cls} text-base w-6 flex-shrink-0"><i class="${st.icon}"></i></span>`;
+            return `<div class="flex items-start gap-2 py-2 px-3 rounded-xl hover:bg-slate-50">
+                ${toggle}
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-medium ${n.status === 'done' ? 'line-through text-slate-400' : 'text-slate-700'}">${esc(n.title)}</span>
+                        ${dueBadge(n)}
+                    </div>
+                    ${n.note ? `<p class="text-[11px] text-slate-500 mt-0.5 whitespace-pre-line">${esc(n.note)}</p>` : ''}
+                    ${approvedSuggestionsHtml(n)}
+                </div>
+                ${nodeActions(n)}
+            </div>`;
+        }
+
+        function goalHtml(n) {
+            const kids = childrenOf(n.id);
+            const open = openNodes.has(n.id);
+            const done = kids.filter(k => k.status === 'done').length;
+            return `<div class="border border-slate-100 rounded-xl bg-white">
+                <div onclick="toggleGoalNode('${n.id}')" class="flex items-center gap-3 p-3 cursor-pointer hover:bg-slate-50 rounded-xl">
+                    <i class="fa-solid fa-chevron-${open ? 'down' : 'right'} text-[10px] text-slate-400 w-3"></i>
+                    <i class="fa-solid fa-bullseye text-brand-600 text-sm"></i>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-semibold text-slate-800">${esc(n.title)}</span>
+                            <span class="text-[10px] text-slate-400">${kids.length ? `${done}/${kids.length} adım` : 'adım yok'}</span>
+                            ${dueBadge(n)}
+                        </div>
+                        ${n.note ? `<p class="text-[11px] text-slate-500 mt-0.5 whitespace-pre-line">${esc(n.note)}</p>` : ''}
+                    </div>
+                    ${progressBar(nodeScore(n))}
+                    ${nodeActions(n)}
+                </div>
+                ${open ? `<div class="px-3 pb-3 ml-6 border-l-2 border-slate-100">
+                    ${approvedSuggestionsHtml(n)}
+                    ${kids.map(stepHtml).join('') || `<p class="text-[11px] text-slate-400 p-2">Henüz adım yok.</p>`}
+                </div>` : ''}
+            </div>`;
+        }
+
+        function renderGoals() {
+            const box = document.getElementById('goalsTree');
+            if (!box) return;
+            renderPendingPanel();
+            const channels = childrenOf(null);
+            if (!channels.length) {
+                box.innerHTML = `<div class="text-center py-20 text-slate-400 text-xs">
+                    <i class="fa-solid fa-sitemap text-4xl mb-3 text-slate-300 block"></i>
+                    ${isAdmin() ? 'Başlamak için sağ üstten <b>Yeni Kanal / Alan</b> ekle (örn. Trendyol, T-Soft, İşe Başlangıç).' : 'Henüz hedef eklenmedi.'}
+                </div>`;
+                return;
+            }
+            box.innerHTML = channels.map(c => {
+                const goals = childrenOf(c.id);
+                const open = !openNodes.has('closed:' + c.id);
+                return `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+                    <div onclick="toggleGoalNode('closed:${c.id}')" class="flex items-center gap-3 p-4 cursor-pointer">
+                        <i class="fa-solid fa-chevron-${open ? 'down' : 'right'} text-xs text-slate-400 w-3"></i>
+                        <div class="w-9 h-9 bg-brand-50 text-brand-700 rounded-xl flex items-center justify-center"><i class="fa-solid fa-thumbtack"></i></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-base font-bold text-slate-900">${esc(c.title)}</div>
+                            <div class="text-[11px] text-slate-400">${goals.length} hedef${c.note ? ' · ' + esc(c.note) : ''}</div>
+                        </div>
+                        ${progressBar(nodeScore(c), 'lg')}
+                        ${nodeActions(c)}
+                    </div>
+                    ${open ? `<div class="px-4 pb-4 space-y-2">
+                        ${approvedSuggestionsHtml(c)}
+                        ${goals.map(goalHtml).join('') || `<p class="text-[11px] text-slate-400 px-2">Henüz hedef yok.</p>`}
+                    </div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function toggleGoalNode(id) {
+            openNodes.has(id) ? openNodes.delete(id) : openNodes.add(id);
+            renderGoals();
+        }
+
+        function expandAllGoals(open) {
+            openNodes.clear();
+            roadmap.forEach(n => {
+                if (n.level === 1 && open) openNodes.add(n.id);
+                if (n.level === 0 && !open) openNodes.add('closed:' + n.id);
+            });
+            renderGoals();
+        }
+
+        // ---------- Kanal / Hedef / Adım ekleme-düzenleme ----------
+        function openNodeModal(id, addChild = false) {
+            if (!isAdmin()) return;
+            const existing = (!addChild && id) ? roadmap.find(n => n.id === id) : null;
+            const parent = addChild ? roadmap.find(n => n.id === id) : (existing ? roadmap.find(n => n.id === existing.parentId) : null);
+            const level = existing ? existing.level : (parent ? parent.level + 1 : 0);
+            const names = ['Kanal / Alan', 'Hedef', 'Adım'];
+            document.getElementById('nodeModalTitle').textContent = (existing ? 'Düzenle: ' : 'Yeni ') + names[level] + (parent ? ` — ${parent.title}` : '');
+            document.getElementById('nodeId').value = existing?.id || '';
+            document.getElementById('nodeParent').value = existing ? (existing.parentId || '') : (parent?.id || '');
+            document.getElementById('nodeLevel').value = level;
+            document.getElementById('nodeTitle').value = existing?.title || '';
+            document.getElementById('nodeStatus').value = existing?.status || 'todo';
+            document.getElementById('nodeDue').value = existing?.due || '';
+            document.getElementById('nodeNote').value = existing?.note || '';
+            document.getElementById('nodeGuide').innerHTML = `<option value="">— Yok —</option>` +
+                [...guides].sort((a, b) => a.title.localeCompare(b.title, 'tr')).map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join('');
+            document.getElementById('nodeGuide').value = existing?.guideId || '';
+            // Kanal: sadece başlık + not. Hedef: tarih (durum alt adımlardan gelir). Adım: hepsi.
+            document.getElementById('nodeStatusRow').classList.toggle('hidden', level === 0);
+            document.getElementById('nodeStatus').parentElement.classList.toggle('hidden', level !== 2);
+            document.getElementById('nodeGuideRow').classList.toggle('hidden', level === 0);
+            document.getElementById('nodeModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('nodeTitle').focus(), 50);
+        }
+
+        function closeNodeModal() { document.getElementById('nodeModal').classList.add('hidden'); }
+
+        async function handleNodeSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('nodeId').value;
+            const level = Number(document.getElementById('nodeLevel').value);
+            const data = {
+                title: document.getElementById('nodeTitle').value.trim(),
+                note: document.getElementById('nodeNote').value.trim(),
+                due: level > 0 ? document.getElementById('nodeDue').value : '',
+                guideId: level > 0 ? document.getElementById('nodeGuide').value : '',
+                updatedBy: auth.currentUser?.email || '', updatedTs: Date.now()
+            };
+            if (level === 2) data.status = document.getElementById('nodeStatus').value;
+            try {
+                if (id) {
+                    await updateDoc(doc(db, "roadmap", id), data);
+                } else {
+                    const ref = doc(collection(db, "roadmap"));
+                    const parentId = document.getElementById('nodeParent').value || null;
+                    await setDoc(ref, { ...data, level, parentId, status: data.status || 'todo', order: Date.now(), createdBy: data.updatedBy });
+                    if (parentId) { openNodes.add(parentId); openNodes.delete('closed:' + parentId); }
+                }
+                closeNodeModal();
+                toast("Kaydedildi.");
+            } catch (err) { toast("Kaydedilemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        async function deleteNode(id) {
+            const n = roadmap.find(x => x.id === id);
+            if (!n) return;
+            const all = [];
+            const collect = (x) => { all.push(x.id); childrenOf(x.id).forEach(collect); };
+            collect(n);
+            const extra = all.length > 1 ? ` (altındaki ${all.length - 1} öğe de silinecek)` : '';
+            if (!confirm(`"${n.title}" silinsin mi?${extra}`)) return;
+            try {
+                const batch = writeBatch(db);
+                all.forEach(x => batch.delete(doc(db, "roadmap", x)));
+                suggestions.filter(s => all.includes(s.targetId)).forEach(s => batch.delete(doc(db, "suggestions", s.id)));
+                await batch.commit();
+                toast("Silindi.");
+            } catch (err) { toast("Silinemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        async function cycleStepStatus(id) {
+            const n = roadmap.find(x => x.id === id);
+            if (!n || !isAdmin()) return;
+            const next = { todo: 'doing', doing: 'done', done: 'todo' }[n.status || 'todo'];
+            try { await updateDoc(doc(db, "roadmap", id), { status: next, updatedBy: auth.currentUser?.email || '', updatedTs: Date.now() }); }
+            catch (err) { toast("Güncellenemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        // ---------- Öneriler (onayla düşer) ----------
+        function openSuggestModal(targetId) {
+            const n = roadmap.find(x => x.id === targetId);
+            if (!n) return;
+            document.getElementById('suggestTargetId').value = targetId;
+            document.getElementById('suggestTarget').textContent = `Nereye: ${n.title}`;
+            document.getElementById('suggestText').value = '';
+            document.getElementById('suggestModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('suggestText').focus(), 50);
+        }
+
+        function closeSuggestModal() { document.getElementById('suggestModal').classList.add('hidden'); }
+
+        async function handleSuggestSubmit(e) {
+            e.preventDefault();
+            const text = document.getElementById('suggestText').value.trim();
+            if (!text) return;
+            try {
+                await setDoc(doc(collection(db, "suggestions")), {
+                    targetId: document.getElementById('suggestTargetId').value,
+                    text, author: auth.currentUser?.email || '', ts: Date.now(),
+                    status: isAdmin() ? 'approved' : 'pending'
+                });
+                closeSuggestModal();
+                toast(isAdmin() ? "Öneri eklendi." : "Önerin gönderildi, onaylanınca herkese görünecek. 🙌");
+            } catch (err) { toast("Gönderilemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        function updatePendingBadge() {
+            const badge = document.getElementById('pendingBadge');
+            if (!badge) return;
+            const count = isAdmin() ? suggestions.filter(s => s.status === 'pending').length : 0;
+            badge.textContent = count;
+            badge.classList.toggle('hidden', !count);
+        }
+
+        function renderPendingPanel() {
+            updatePendingBadge();
+            const panel = document.getElementById('pendingPanel');
+            const pending = isAdmin() ? suggestions.filter(s => s.status === 'pending').sort((a, b) => a.ts - b.ts) : [];
+            panel.classList.toggle('hidden', !pending.length);
+            if (!pending.length) { panel.innerHTML = ''; return; }
+            panel.innerHTML = `<div class="text-xs font-bold text-amber-800 mb-2"><i class="fa-regular fa-lightbulb"></i> Onay bekleyen öneriler (${pending.length})</div>` +
+                pending.map(s => {
+                    const t = roadmap.find(n => n.id === s.targetId);
+                    const canConvert = t && t.level < 2;
+                    return `<div class="bg-white border border-amber-100 rounded-xl p-3 mb-2 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs text-slate-800">${esc(s.text)}</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">${esc(userName(s.author))} · ${t ? esc(t.title) : 'silinmiş öğe'} · ${new Date(s.ts).toLocaleDateString('tr-TR')}</div>
+                        </div>
+                        <div class="flex gap-2 flex-shrink-0">
+                            ${canConvert ? `<button onclick="convertSuggestion('${s.id}')" class="text-[11px] font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 px-2.5 py-1.5 rounded-lg">${t.level === 0 ? 'Hedefe çevir' : 'Adıma çevir'}</button>` : ''}
+                            <button onclick="decideSuggestion('${s.id}', 'approved')" class="text-[11px] font-bold bg-brand-50 text-brand-700 hover:bg-brand-100 px-2.5 py-1.5 rounded-lg">Onayla</button>
+                            <button onclick="decideSuggestion('${s.id}', 'rejected')" class="text-[11px] font-bold bg-red-50 text-red-600 hover:bg-red-100 px-2.5 py-1.5 rounded-lg">Reddet</button>
+                        </div>
+                    </div>`;
+                }).join('');
+        }
+
+        async function decideSuggestion(id, status) {
+            if (!isAdmin()) return;
+            try { await updateDoc(doc(db, "suggestions", id), { status, decidedBy: auth.currentUser?.email || '', decidedTs: Date.now() }); }
+            catch (err) { toast("Güncellenemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        async function convertSuggestion(id) {
+            const s = suggestions.find(x => x.id === id);
+            const t = s && roadmap.find(n => n.id === s.targetId);
+            if (!s || !t || !isAdmin()) return;
+            try {
+                const batch = writeBatch(db);
+                batch.set(doc(collection(db, "roadmap")), {
+                    title: s.text.slice(0, 200), note: `Öneren: ${userName(s.author)}`, level: t.level + 1, parentId: t.id,
+                    status: 'todo', due: '', guideId: '', order: Date.now(), createdBy: auth.currentUser?.email || ''
+                });
+                batch.update(doc(db, "suggestions", id), { status: 'converted', decidedBy: auth.currentUser?.email || '', decidedTs: Date.now() });
+                await batch.commit();
+                openNodes.add(t.id); openNodes.delete('closed:' + t.id);
+                toast(t.level === 0 ? "Öneri hedef olarak eklendi." : "Öneri adım olarak eklendi.");
+            } catch (err) { toast("Eklenemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        // ---------- KILAVUZ ----------
+        function renderGuideList() {
+            const box = document.getElementById('guideList');
+            if (!box) return;
+            const q = (document.getElementById('guideSearch').value || '').toLocaleLowerCase('tr');
+            const hit = g => !q || [g.title, g.channel, g.why, g.needs, ...(g.steps || []).map(s => s.text), ...(g.errors || []).flatMap(x => [x.problem, x.solution])]
+                .join(' ').toLocaleLowerCase('tr').includes(q);
+            const list = guides.filter(hit);
+            if (!list.length) {
+                box.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-10">${guides.length ? 'Sonuç yok.' : (isAdmin() ? 'İlk sayfayı eklemek için "Yeni"ye bas.' : 'Henüz kılavuz sayfası yok.')}</p>`;
+                return;
+            }
+            const groups = {};
+            list.forEach(g => (groups[g.channel || 'Genel'] ||= []).push(g));
+            box.innerHTML = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'tr')).map(ch => `
+                <div class="mb-3">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1">${esc(ch)}</div>
+                    ${groups[ch].sort((a, b) => a.title.localeCompare(b.title, 'tr')).map(g => `
+                        <button onclick="openGuide('${g.id}')" class="w-full text-left text-xs px-3 py-2 rounded-lg transition ${g.id === currentGuideId ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-slate-700 hover:bg-slate-50'}">
+                            ${esc(g.title)}${(g.steps || []).some(s => stepLinks(s).length) ? ' <i class="fa-solid fa-video text-[10px] text-slate-400"></i>' : ''}
+                        </button>`).join('')}
+                </div>`).join('');
+        }
+
+        function linksHtml(s) {
+            const links = stepLinks(s);
+            if (!links.length) return '';
+            const embeds = links.map(l => mediaHtml(l.url, l.label)).filter(Boolean);
+            const buttons = embeds.filter(h => h.startsWith('<a ') && h.includes('fa-circle-play'));
+            const others = embeds.filter(h => !buttons.includes(h));
+            return others.join('') + (buttons.length ? `<div class="flex flex-wrap gap-2 mt-2">${buttons.join('')}</div>` : '');
+        }
+
+        function mediaHtml(url, label = '') {
+            const u = safeUrl(url);
+            if (!u) return '';
+            // OneDrive / SharePoint bağlantıları şirket girişi ister, panel içinde oynamaz: her zaman buton
+            const isOffice = /(sharepoint\.com|onedrive\.live\.com|1drv\.ms)/i.test(u);
+            const yt = !isOffice && u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
+            if (yt) return `<div class="mt-2 aspect-video max-w-xl"><iframe class="w-full h-full rounded-xl border border-slate-200" src="https://www.youtube-nocookie.com/embed/${yt[1]}" allowfullscreen></iframe></div>`;
+            if (!isOffice && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(u)) return `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" class="mt-2 max-w-xl w-full rounded-xl border border-slate-200" loading="lazy" alt=""></a>`;
+            if (!isOffice && /\.(mp4|webm|mov)(\?|$)/i.test(u)) return `<video src="${esc(u)}" controls class="mt-2 max-w-xl w-full rounded-xl border border-slate-200"></video>`;
+            return `<a href="${esc(u)}" target="_blank" rel="noopener" class="inline-flex items-center space-x-1.5 text-[11px] font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-circle-play"></i><span>${esc(label || 'Kaydı / görseli aç')}</span></a>`;
+        }
+
+        // Adım metni birden çok satırsa ilk satır kalın başlık olur
+        function stepText(text) {
+            const [first, ...rest] = String(text || '').split('\n');
+            return rest.length
+                ? `<p class="text-sm font-semibold text-slate-900">${esc(first)}</p><p class="text-sm text-slate-700 whitespace-pre-line mt-1 leading-relaxed">${esc(rest.join('\n'))}</p>`
+                : `<p class="text-sm text-slate-700 whitespace-pre-line">${esc(first)}</p>`;
+        }
+
+        function renderGuideDetail() {
+            const box = document.getElementById('guideDetail');
+            if (!box) return;
+            const g = guides.find(x => x.id === currentGuideId);
+            if (!g) {
+                box.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 text-xs py-16">
+                    <i class="fa-solid fa-book-open text-4xl mb-3 text-slate-300"></i>
+                    Soldan bir sayfa seç.<br><span class="text-[11px]">Kılavuz: işlerin nasıl yapıldığı, adım adım ve kayıtlarla.</span></div>`;
+                return;
+            }
+            const admin = isAdmin();
+            const head = (icon, title) => `<h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center space-x-2"><i class="${icon} text-brand-600"></i><span>${title}</span></h4>`;
+            // Dolu bölümler herkese görünür; boş bölümler sadece düzenleyene "henüz yazılmadı" olarak görünür
+            const section = (icon, title, body) => body
+                ? `<div class="mb-6">${head(icon, title)}${body}</div>`
+                : (admin ? `<div class="mb-6 opacity-70">${head(icon, title)}<button onclick="openGuideEditor('${g.id}')" class="w-full text-left text-[11px] text-slate-400 border border-dashed border-slate-300 rounded-xl px-3 py-2.5 hover:border-brand-500 hover:text-brand-700">✏️ Henüz yazılmadı · eklemek için tıkla</button></div>` : '');
+            const para = t => t ? `<p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${esc(t)}</p>` : '';
+            const steps = (g.steps || []).filter(s => s.text || stepLinks(s).length);
+            const errors = (g.errors || []).filter(x => x.problem || x.solution);
+            const related = (g.related || []).map(id => guides.find(x => x.id === id)).filter(Boolean);
+            const usedIn = roadmap.filter(n => n.guideId === g.id);
+            box.innerHTML = `
+                <div class="flex items-start justify-between gap-4 mb-6">
+                    <div>
+                        <span class="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-1 rounded-md uppercase tracking-wider">${esc(g.channel || 'Genel')}</span>
+                        <h2 class="text-xl font-bold text-slate-900 mt-2">${esc(g.title)}</h2>
+                        <p class="text-[11px] text-slate-400 mt-1">Son güncelleme: ${g.updatedTs ? new Date(g.updatedTs).toLocaleDateString('tr-TR') : '-'} · ${esc(userName(g.updatedBy))}</p>
+                    </div>
+                    ${isAdmin() ? `<button onclick="openGuideEditor('${g.id}')" class="flex-shrink-0 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-2"><i class="fa-solid fa-pen"></i><span>Düzenle</span></button>` : ''}
+                </div>
+                ${section('fa-solid fa-circle-question', 'Ne zaman / Neden', para(g.why))}
+                ${section('fa-solid fa-toolbox', 'Gerekenler', para(g.needs))}
+                ${section('fa-solid fa-list-ol', 'Adımlar', steps.length ? `<ol class="space-y-4">${steps.map((s, i) => `
+                    <li class="flex gap-3"><span class="w-6 h-6 flex-shrink-0 bg-brand-600 text-white rounded-full text-[11px] font-bold flex items-center justify-center">${i + 1}</span>
+                    <div class="flex-1 min-w-0">${stepText(s.text)}${linksHtml(s)}</div></li>`).join('')}</ol>` : '')}
+                ${section('fa-solid fa-triangle-exclamation', 'Sık Yapılan Hatalar', errors.length ? `<div class="space-y-2">${errors.map(x => `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="bg-red-50 text-red-800 text-xs font-semibold px-3 py-2"><i class="fa-solid fa-xmark"></i> ${esc(x.problem)}</div>
+                        <div class="text-xs text-slate-700 px-3 py-2 whitespace-pre-line"><i class="fa-solid fa-check text-brand-600"></i> ${esc(x.solution)}</div>
+                    </div>`).join('')}</div>` : '')}
+                ${section('fa-solid fa-user-group', 'Takılınca Kime Sorulur', para(g.contact))}
+                ${section('fa-solid fa-arrow-right', 'Bağlantılı Süreçler', related.length ? `<div class="flex flex-wrap gap-2">${related.map(r => `<button onclick="openGuide('${r.id}')" class="text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg">${esc(r.title)} →</button>`).join('')}</div>` : '')}
+                ${usedIn.length ? `<div class="mt-8 pt-4 border-t border-slate-100 text-[11px] text-slate-400">Hedeflerde kullanıldığı yer: ${usedIn.map(n => esc(n.title)).join(', ')}</div>` : ''}`;
+        }
+
+        function openGuide(id) {
+            currentGuideId = id;
+            if (activeTab !== 'guide') switchGlobalTab('guide');
+            renderGuideList();
+            renderGuideDetail();
+        }
+
+        function guideStepRow(s = {}) {
+            const row = document.createElement('div');
+            row.className = 'gstep flex gap-2 items-start bg-slate-50 border border-slate-200 rounded-xl p-2';
+            row.innerHTML = `
+                <span class="gnum w-6 h-6 flex-shrink-0 bg-slate-200 text-slate-600 rounded-full text-[11px] font-bold flex items-center justify-center mt-1"></span>
+                <div class="flex-1 space-y-1.5">
+                    <textarea rows="3" placeholder="Bu adımda ne yapılır? (İlk satır kalın başlık olur)" class="gtext w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-brand-500"></textarea>
+                    <div class="glinks space-y-1.5"></div>
+                    <button type="button" class="gaddlink inline-flex items-center space-x-1.5 text-[11px] font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-100 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-link"></i><span>Bağlantı ekle (video / görsel)</span></button>
+                </div>
+                <div class="flex flex-col">
+                    <button type="button" title="Yukarı" class="gup text-slate-400 hover:text-slate-700 px-1"><i class="fa-solid fa-chevron-up text-[10px]"></i></button>
+                    <button type="button" title="Aşağı" class="gdown text-slate-400 hover:text-slate-700 px-1"><i class="fa-solid fa-chevron-down text-[10px]"></i></button>
+                    <button type="button" title="Sil" class="gdel text-slate-300 hover:text-red-600 px-1 mt-1"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                </div>`;
+            row.querySelector('.gtext').value = s.text || '';
+            stepLinks(s).forEach(l => addLinkRow(row, l));
+            row.querySelector('.gaddlink').onclick = () => addLinkRow(row, {}, true);
+            row.querySelector('.gdel').onclick = () => { row.remove(); renumberSteps(); };
+            row.querySelector('.gup').onclick = () => { row.previousElementSibling && row.parentNode.insertBefore(row, row.previousElementSibling); renumberSteps(); };
+            row.querySelector('.gdown').onclick = () => { row.nextElementSibling && row.parentNode.insertBefore(row.nextElementSibling, row); renumberSteps(); };
+            return row;
+        }
+
+        // Bir adımın bağlantıları (eski kayıtlardaki tek "media" alanı da desteklenir)
+        function stepLinks(s) {
+            const list = Array.isArray(s?.links) ? s.links : [];
+            return s?.media ? [{ url: s.media, label: '' }, ...list] : list;
+        }
+
+        function addLinkRow(stepRow, l = {}, focus = false) {
+            const r = document.createElement('div');
+            r.className = 'glink flex gap-1.5 items-center';
+            r.innerHTML = `<i class="fa-solid fa-link text-[10px] text-sky-600 w-3"></i>
+                <input type="url" placeholder="https://… (OneDrive, SharePoint, YouTube, görsel/video linki)" class="glurl flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-brand-500">
+                <input type="text" placeholder="Ad (isteğe bağlı)" class="gllabel w-36 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-brand-500">
+                <button type="button" title="Bağlantıyı sil" class="text-slate-300 hover:text-red-600 px-1"><i class="fa-solid fa-xmark text-xs"></i></button>`;
+            r.querySelector('.glurl').value = l.url || '';
+            r.querySelector('.gllabel').value = l.label || '';
+            r.querySelector('button').onclick = () => r.remove();
+            stepRow.querySelector('.glinks').appendChild(r);
+            if (focus) r.querySelector('.glurl').focus();
+        }
+
+        function renumberSteps() {
+            document.querySelectorAll('#gSteps .gnum').forEach((el, i) => el.textContent = i + 1);
+        }
+
+        function addGuideStepRow(s) {
+            document.getElementById('gSteps').appendChild(guideStepRow(s));
+            renumberSteps();
+        }
+
+        function addGuideErrorRow(x = {}) {
+            const row = document.createElement('div');
+            row.className = 'gerr grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 relative';
+            row.innerHTML = `
+                <input type="text" placeholder="Hata / sorun" class="gprob bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-brand-500">
+                <div class="flex gap-2"><input type="text" placeholder="Çözüm" class="gsol flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-brand-500">
+                <button type="button" title="Sil" class="gdel text-slate-300 hover:text-red-600 px-1"><i class="fa-solid fa-trash text-[10px]"></i></button></div>`;
+            row.querySelector('.gprob').value = x.problem || '';
+            row.querySelector('.gsol').value = x.solution || '';
+            row.querySelector('.gdel').onclick = () => row.remove();
+            document.getElementById('gErrors').appendChild(row);
+        }
+
+        function openGuideEditor(id) {
+            if (!isAdmin()) return;
+            const g = id ? guides.find(x => x.id === id) : null;
+            document.getElementById('guideModalTitle').textContent = g ? 'Kılavuz Sayfasını Düzenle' : 'Yeni Kılavuz Sayfası';
+            document.getElementById('gId').value = g?.id || '';
+            document.getElementById('gTitle').value = g?.title || '';
+            document.getElementById('gChannel').value = g?.channel || '';
+            document.getElementById('gWhy').value = g?.why || '';
+            document.getElementById('gNeeds').value = g?.needs || '';
+            document.getElementById('gContact').value = g?.contact || '';
+            const channels = new Set([...marketplaces.map(m => m.name), 'T-Soft', 'Entegra', 'Genel', 'İşe Başlangıç', ...guides.map(x => x.channel).filter(Boolean)]);
+            document.getElementById('gChannelList').innerHTML = [...channels].map(c => `<option value="${esc(c)}">`).join('');
+            document.getElementById('gSteps').innerHTML = '';
+            (g?.steps?.length ? g.steps : [{}]).forEach(s => addGuideStepRow(s));
+            document.getElementById('gErrors').innerHTML = '';
+            (g?.errors || []).forEach(x => addGuideErrorRow(x));
+            const others = guides.filter(x => x.id !== g?.id).sort((a, b) => a.title.localeCompare(b.title, 'tr'));
+            document.getElementById('gRelated').innerHTML = others.length ? others.map(x => `
+                <label class="flex items-center space-x-1.5 text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1 cursor-pointer">
+                    <input type="checkbox" value="${x.id}" ${(g?.related || []).includes(x.id) ? 'checked' : ''} class="rounded border-slate-300 text-brand-600"><span>${esc(x.title)}</span>
+                </label>`).join('') : `<span class="text-[11px] text-slate-400">Başka sayfa eklendikçe burada görünecek.</span>`;
+            document.getElementById('gDeleteBtn').classList.toggle('hidden', !g);
+            document.getElementById('guideModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('gTitle').focus(), 50);
+        }
+
+        function closeGuideEditor() { document.getElementById('guideModal').classList.add('hidden'); }
+
+        async function handleGuideSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('gId').value;
+            const bad = [...document.querySelectorAll('#gSteps .glurl')].map(i => i.value.trim()).filter(v => v && !safeUrl(v));
+            if (bad.length) { toast("Bağlantılar http:// ya da https:// ile başlamalı.", 'warn'); return; }
+            const data = {
+                title: document.getElementById('gTitle').value.trim(),
+                channel: document.getElementById('gChannel').value.trim() || 'Genel',
+                why: document.getElementById('gWhy').value.trim(),
+                needs: document.getElementById('gNeeds').value.trim(),
+                contact: document.getElementById('gContact').value.trim(),
+                steps: [...document.querySelectorAll('#gSteps .gstep')].map(r => ({
+                    text: r.querySelector('.gtext').value.trim(),
+                    links: [...r.querySelectorAll('.glink')].map(l => ({ url: l.querySelector('.glurl').value.trim(), label: l.querySelector('.gllabel').value.trim() })).filter(l => l.url)
+                })).filter(s => s.text || s.links.length),
+                errors: [...document.querySelectorAll('#gErrors .gerr')].map(r => ({ problem: r.querySelector('.gprob').value.trim(), solution: r.querySelector('.gsol').value.trim() })).filter(x => x.problem || x.solution),
+                related: [...document.querySelectorAll('#gRelated input:checked')].map(i => i.value),
+                updatedBy: auth.currentUser?.email || '', updatedTs: Date.now()
+            };
+            try {
+                const ref = id ? doc(db, "guides", id) : doc(collection(db, "guides"));
+                await setDoc(ref, id ? data : { ...data, createdBy: data.updatedBy, createdTs: data.updatedTs }, { merge: true });
+                currentGuideId = ref.id;
+                closeGuideEditor();
+                renderGuideList(); renderGuideDetail();
+                toast("Kılavuz sayfası kaydedildi.");
+            } catch (err) { toast("Kaydedilemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        async function deleteGuide() {
+            const id = document.getElementById('gId').value;
+            const g = guides.find(x => x.id === id);
+            if (!g || !confirm(`"${g.title}" sayfası silinsin mi?`)) return;
+            try {
+                await deleteDoc(doc(db, "guides", id));
+                currentGuideId = null;
+                closeGuideEditor();
+                toast("Sayfa silindi.");
+            } catch (err) { toast("Silinemedi: " + (err.code || err.message), 'error'); }
+        }
+
+        // Hazır kılavuz dosyasını içe aktarma (aynı başlıklı sayfa varsa günceller, yoksa ekler)
+        async function importGuides(input) {
+            const file = input.files?.[0];
+            input.value = '';
+            if (!file || !isAdmin()) return;
+            let list;
+            try {
+                const data = JSON.parse(await file.text());
+                list = Array.isArray(data) ? data : data.guides;
+                if (!Array.isArray(list)) throw new Error('liste yok');
+            } catch (err) { toast("Dosya okunamadı: geçerli bir kılavuz dosyası değil.", 'error'); return; }
+            const clean = (v) => String(v ?? '').trim();
+            const pages = list.filter(g => clean(g.title)).map(g => ({
+                title: clean(g.title), channel: clean(g.channel) || 'Genel', why: clean(g.why), needs: clean(g.needs), contact: clean(g.contact),
+                steps: (g.steps || []).map(s => typeof s === 'string' ? { text: clean(s), links: [] } : {
+                    text: clean(s.text),
+                    links: stepLinks(s).map(l => ({ url: safeUrl(l.url), label: clean(l.label) })).filter(l => l.url)
+                }).filter(s => s.text || s.links.length),
+                errors: (g.errors || []).map(x => ({ problem: clean(x.problem), solution: clean(x.solution) })).filter(x => x.problem || x.solution),
+                relatedTitles: (g.related || []).map(clean)
+            }));
+            if (!pages.length) { toast("Dosyada kılavuz sayfası yok.", 'warn'); return; }
+            const existingCount = pages.filter(pg => guides.some(x => x.title.toLocaleLowerCase('tr') === pg.title.toLocaleLowerCase('tr'))).length;
+            if (!confirm(`${pages.length} sayfa içe aktarılacak (${pages.length - existingCount} yeni, ${existingCount} güncelleme). Devam edilsin mi?`)) return;
+            try {
+                const ids = {};
+                pages.forEach(pg => {
+                    const old = guides.find(x => x.title.toLocaleLowerCase('tr') === pg.title.toLocaleLowerCase('tr'));
+                    ids[pg.title.toLocaleLowerCase('tr')] = old ? old.id : doc(collection(db, "guides")).id;
+                });
+                const findId = (t) => ids[t.toLocaleLowerCase('tr')] || guides.find(x => x.title.toLocaleLowerCase('tr') === t.toLocaleLowerCase('tr'))?.id;
+                const batch = writeBatch(db);
+                const who = auth.currentUser?.email || '', now = Date.now();
+                pages.forEach(({ relatedTitles, ...pg }) => {
+                    const id = ids[pg.title.toLocaleLowerCase('tr')];
+                    const isNew = !guides.some(x => x.id === id);
+                    batch.set(doc(db, "guides", id), {
+                        ...pg, related: relatedTitles.map(findId).filter(Boolean), updatedBy: who, updatedTs: now,
+                        ...(isNew ? { createdBy: who, createdTs: now } : {})
+                    }, { merge: true });
+                });
+                await batch.commit();
+                toast(`${pages.length} kılavuz sayfası içe aktarıldı.`);
+            } catch (err) { toast("İçe aktarılamadı: " + (err.code || err.message), 'error'); }
         }
 
         // Başlangıç

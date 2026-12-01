@@ -1233,7 +1233,7 @@
         function copyContentEmailTemplate() {
             const p = products.find(x => x.id === currentProductId);
             if (!p) return;
-            copyText(`Halil Bey merhaba,\n\nYeni ürünümüz olan ${p.sku} kodlu ${p.name} web sitemizde satışa açılacaktır.\n\nBu ürünlerin ürün kartlarında kullanılacak içeriklere dair taleplerimizi ekte iletiyorum.\n\nİçeriklerin hazırlanması ile ilgili desteğinizi rica ederim.\n\nİyi çalışmalar,`, "İçerik talep maili panoya kopyalandı.");
+            copyText(`Halil Bey, Aykut Bey merhaba,\n\nYeni ürünümüz olan ${p.sku} kodlu ${p.name} web sitemizde satışa açılacaktır.\n\nBu ürünlerin ürün kartlarında kullanılacak içeriklere dair taleplerimizi ekte iletiyorum.\n\nİçeriklerin hazırlanması ile ilgili desteğinizi rica ederim.\n\nİyi çalışmalar,`, "İçerik talep maili panoya kopyalandı.");
         }
 
         function copyStockEmailTemplate() {
